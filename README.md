@@ -74,13 +74,17 @@ catálogo: un usuario existe aunque nunca haya reproducido nada.
 
 ### 2. Slice o map
 
-| Dónde | Estructura | Por qué |
-|---|---|---|
-| `Registro.usuarios` | `map[string]*Usuario` (clave: correo) | Al iniciar sesión se busca por correo, y con un map la búsqueda es directa. Además detecta al instante un correo repetido. |
-| `Catalogo.contenidos` | `map[string]Contenido` (clave: título en minúsculas) | La operación más usada es buscar por título y evitar duplicados. |
-| `Catalogo.orden` | `[]string` | Un map no conserva el orden. Este slice guarda el orden de llegada para listar el catálogo siempre igual. |
-| `Reproductor.historial` | `[]Contenido` | Importa el orden (qué se vio primero) y se permiten repeticiones. |
-| `Reproductor.favoritos` | `map[string]Contenido` | Un favorito no puede repetirse; el map lo comprueba directamente. |
+Cada struct guarda sus datos en un campo. Elegí map o slice según para qué se usa ese campo:
+
+| Archivo | Struct → campo | Tipo | Qué guarda | Por qué ese tipo |
+|---|---|---|---|---|
+| `usuarios/registro.go` | `Registro` → `usuarios` | map (clave: correo) | Las cuentas registradas | Al iniciar sesión se busca por correo; con un map se encuentra directo y se detecta si el correo ya existe. |
+| `catalogo/catalogo.go` | `Catalogo` → `contenidos` | map (clave: título) | Las películas y series | Lo que más se hace es buscar por título y evitar títulos repetidos. |
+| `catalogo/catalogo.go` | `Catalogo` → `orden` | slice | Los títulos en orden de llegada | Un map no recuerda el orden; este slice sirve para listar el catálogo siempre igual. |
+| `reproduccion/reproductor.go` | `Reproductor` → `historial` | slice | Lo que el usuario reprodujo | Importa el orden (qué se vio primero) y se puede ver lo mismo dos veces. |
+| `reproduccion/reproductor.go` | `Reproductor` → `favoritos` | map (clave: título) | Lo que marcó como favorito | Un favorito no se repite; el map lo comprueba al instante. |
+
+**Regla que seguí:** map cuando busco por una clave (correo o título) o no quiero repetidos; slice cuando importa el orden.
 
 ### 3. Receptor de valor o de puntero
 
