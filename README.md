@@ -148,6 +148,4 @@ empieza con su nombre (convención de Go, visible con `go doc`). En las partes
 complejas el comentario explica **por qué** se hizo así: el map más el slice del
 catálogo, la falta de `SetCorreo`, la copia del historial y el uso de `errors.Is`.
 
-## Video
 
-Enlace del video: *(agregar URL)*
