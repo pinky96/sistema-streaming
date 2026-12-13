@@ -5,3 +5,7 @@ sistema-streaming
 # Archivos del editor y del sistema
 .vscode/
 .DS_Store
+
+# Datos generados al ejecutar (cada persona tiene los suyos)
+streaming.json
+streaming.json.tmp

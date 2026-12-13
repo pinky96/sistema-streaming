@@ -35,12 +35,12 @@ func clave(titulo string) string {
 	return strings.ToLower(strings.TrimSpace(titulo))
 }
 
-// Agregar incorpora un contenido (película o serie) al catálogo.
+// Agregar incorpora un contenido (película, serie o documental).
 // Devuelve ErrDatoInvalido si el contenido es nil y ErrDuplicado si ya
 // existe otro con el mismo título.
 func (c *Catalogo) Agregar(contenido Contenido) error {
 	if contenido == nil {
-		return fmt.Errorf("%w: no se puede agregar un contenido vacío", ErrDatoInvalido)
+		return invalido("contenido", "no se puede agregar un contenido vacío")
 	}
 	k := clave(contenido.Titulo())
 	if _, existe := c.contenidos[k]; existe {
@@ -91,8 +91,14 @@ func (c *Catalogo) Cantidad() int { return len(c.orden) }
 // Listar devuelve una lista numerada para imprimir en consola.
 //
 // Polimorfismo: se llama a Ficha() sin saber si cada elemento es una
-// Pelicula o una Serie; cada tipo responde con su propio formato.
-func Listar(contenidos []Contenido) string {
+// Pelicula, una Serie o un Documental; cada tipo responde con su propio
+// formato.
+//
+// Es genérica ([T Describible]) para aceptar tanto []Contenido como
+// []Describible: Listar solo necesita describir, así que pide la
+// interfaz más pequeña posible. En Go un []Contenido no se puede pasar
+// donde se espera un []Describible, y el parámetro de tipo T resuelve eso.
+func Listar[T Describible](contenidos []T) string {
 	if len(contenidos) == 0 {
 		return "  (no hay contenidos para mostrar)"
 	}

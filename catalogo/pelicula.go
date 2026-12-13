@@ -30,7 +30,7 @@ func (p Pelicula) Duracion() int { return p.duracionMin }
 // SetDuracion cambia la duración. Debe ser mayor que cero.
 func (p *Pelicula) SetDuracion(minutos int) error {
 	if minutos <= 0 {
-		return fmt.Errorf("%w: la duración debe ser mayor a 0 minutos", ErrDatoInvalido)
+		return invalido("duración", "debe ser mayor a 0 minutos")
 	}
 	p.duracionMin = minutos
 	return nil

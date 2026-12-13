@@ -1,23 +1,29 @@
 // Sistema de Gestión de Streaming — Programación Orientada a Objetos (UIDE)
-// Etapa 2: desarrollo con structs, encapsulación, manejo de errores e
-// interfaces.
+// Etapa 3: interfaces, manejo de errores, persistencia y pruebas.
 //
-// main.go solo arma la plataforma con datos de ejemplo y arranca el menú.
-// La lógica está en los paquetes usuarios, catalogo y reproduccion; la
+// main.go arma la plataforma, carga los datos guardados (o los de
+// ejemplo la primera vez) y arranca el menú. La lógica está en los
+// paquetes usuarios, catalogo, reproduccion y persistencia; la
 // interacción con la consola está en menu.go.
 package main
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
+	"io"
 	"os"
 
 	"github.com/pinky96/sistema-streaming/catalogo"
+	"github.com/pinky96/sistema-streaming/persistencia"
 	"github.com/pinky96/sistema-streaming/reproduccion"
 	"github.com/pinky96/sistema-streaming/usuarios"
 )
 
-// Plataforma une los tres módulos del sistema y recuerda quién tiene la
+// archivoDatos es el archivo donde se guardan los datos entre ejecuciones.
+const archivoDatos = "streaming.json"
+
+// Plataforma une los módulos del sistema y recuerda quién tiene la
 // sesión abierta.
 type Plataforma struct {
 	registro      *usuarios.Registro
@@ -25,20 +31,109 @@ type Plataforma struct {
 	reproductores map[string]*reproduccion.Reproductor // clave: correo
 	sesion        *reproduccion.Reproductor            // nil = nadie conectado
 	entrada       *bufio.Scanner
+
+	// almacen es una INTERFAZ: la plataforma no sabe si guarda en un
+	// archivo o en memoria. main le pasa un ArchivoJSON y las pruebas una
+	// Memoria (inyección de dependencias).
+	almacen persistencia.Almacen
+	// puedeGuardar se apaga si el archivo existente está dañado, para no
+	// sobrescribirlo con datos de ejemplo y perder la información.
+	puedeGuardar bool
 }
 
-// NuevaPlataforma crea la plataforma vacía, leyendo de la entrada estándar.
-func NuevaPlataforma() *Plataforma {
+// NuevaPlataforma crea la plataforma vacía.
+//
+// Recibe la entrada como io.Reader (otra interfaz de la biblioteca
+// estándar): en el programa real es os.Stdin (el teclado) y en las
+// pruebas un texto con las respuestas ya escritas.
+func NuevaPlataforma(entrada io.Reader, almacen persistencia.Almacen) *Plataforma {
 	return &Plataforma{
 		registro:      usuarios.NuevoRegistro(),
 		catalogo:      catalogo.NuevoCatalogo(),
 		reproductores: make(map[string]*reproduccion.Reproductor),
-		entrada:       bufio.NewScanner(os.Stdin),
+		entrada:       bufio.NewScanner(entrada),
+		almacen:       almacen,
+		puedeGuardar:  true,
 	}
 }
 
+// Iniciar carga los datos guardados. Cada resultado posible de la carga
+// se maneja distinto:
+//   - sin error: se usan los datos guardados;
+//   - ErrSinDatos: es la primera ejecución, se cargan datos de ejemplo;
+//   - cualquier otro error: el archivo existe pero está dañado. Se avisa,
+//     se usan datos de ejemplo y se desactiva el guardado para no
+//     sobrescribir el archivo (así se puede revisar o recuperar).
+func (p *Plataforma) Iniciar() {
+	err := p.cargar()
+	switch {
+	case err == nil:
+		fmt.Printf("✔ Datos cargados: %d usuario(s), %d contenido(s)\n",
+			p.registro.Cantidad(), p.catalogo.Cantidad())
+	case errors.Is(err, persistencia.ErrSinDatos):
+		fmt.Println("Primera ejecución: se cargan datos de ejemplo.")
+		p.cargarDatosDeEjemplo()
+	default:
+		fmt.Println("✖ No se pudieron cargar los datos guardados:", err)
+		fmt.Println("  Se usarán datos de ejemplo y NO se guardará nada al salir,")
+		fmt.Println("  para no sobrescribir el archivo. Revísalo o bórralo.")
+		p.cargarDatosDeEjemplo()
+		p.puedeGuardar = false
+	}
+}
+
+// cargar lee el almacén y reemplaza el estado de la plataforma. Si algo
+// falla, el estado actual no se toca: Importar no devuelve datos a medias.
+func (p *Plataforma) cargar() error {
+	inst, err := p.almacen.Cargar()
+	if err != nil {
+		return err
+	}
+	estado, err := persistencia.Importar(inst)
+	if err != nil {
+		return fmt.Errorf("%w: %w", persistencia.ErrDatosInconsistentes, err)
+	}
+	p.registro = estado.Registro
+	p.catalogo = estado.Catalogo
+	p.reproductores = estado.Reproductores
+	p.sesion = nil
+	return nil
+}
+
+// errGuardadoDesactivado se devuelve al intentar guardar después de
+// encontrar un archivo dañado al iniciar.
+var errGuardadoDesactivado = errors.New("el guardado está desactivado porque el archivo de datos estaba dañado")
+
+// guardar escribe el estado actual en el almacén.
+func (p *Plataforma) guardar() error {
+	if !p.puedeGuardar {
+		return errGuardadoDesactivado
+	}
+	inst, err := persistencia.Exportar(persistencia.Estado{
+		Registro:      p.registro,
+		Catalogo:      p.catalogo,
+		Reproductores: p.reproductores,
+	})
+	if err != nil {
+		return err
+	}
+	return p.almacen.Guardar(inst)
+}
+
+// dondeSeGuarda describe el almacén para los mensajes.
+//
+// Usa una aserción de tipo con "ok": pregunta si el almacén, además de
+// cumplir Almacen, tiene un método Ruta(). ArchivoJSON lo tiene y Memoria
+// no. Si no lo tiene, ok es false y no hay panic.
+func (p *Plataforma) dondeSeGuarda() string {
+	if conRuta, ok := p.almacen.(interface{ Ruta() string }); ok {
+		return conRuta.Ruta()
+	}
+	return "memoria"
+}
+
 // cargarDatosDeEjemplo agrega algunos usuarios y contenidos para que la
-// demostración no empiece vacía. Si algún dato fallara, el error se
+// primera ejecución no empiece vacía. Si algún dato fallara, el error se
 // muestra en lugar de ignorarse.
 func (p *Plataforma) cargarDatosDeEjemplo() {
 	for _, u := range [][2]string{
@@ -50,39 +145,43 @@ func (p *Plataforma) cargarDatosDeEjemplo() {
 		}
 	}
 
-	// Se construyen con los constructores, que validan; por eso cada
-	// uno devuelve (contenido, error).
-	var contenidos []catalogo.Contenido
-	if peli, err := catalogo.NuevaPelicula("La Nube Andina", "Documental", 2024, 95); err == nil {
-		contenidos = append(contenidos, peli)
-	} else {
-		fmt.Println("Error al cargar contenido de ejemplo:", err)
+	// Cada elemento es una función que construye un contenido. Así todos
+	// se recorren en un solo for, aunque sean de tipos distintos.
+	ejemplos := []func() (catalogo.Contenido, error){
+		func() (catalogo.Contenido, error) {
+			return catalogo.ComoContenido(catalogo.NuevaPelicula("La Nube Andina", "Documental", 2024, 95))
+		},
+		func() (catalogo.Contenido, error) {
+			return catalogo.ComoContenido(catalogo.NuevaPelicula("Río Arriba", "Drama", 2023, 118))
+		},
+		func() (catalogo.Contenido, error) {
+			return catalogo.ComoContenido(catalogo.NuevaSerie("Código Abierto", "Documental", 2026, 2, 16))
+		},
+		func() (catalogo.Contenido, error) {
+			return catalogo.ComoContenido(catalogo.NuevaSerie("Selva Adentro", "Aventura", 2025, 1, 8))
+		},
+		func() (catalogo.Contenido, error) {
+			return catalogo.ComoContenido(catalogo.NuevoDocumental("Voces del Yasuní", "Documental", 2025, 72, "Amazonía"))
+		},
 	}
-	if peli, err := catalogo.NuevaPelicula("Río Arriba", "Drama", 2023, 118); err == nil {
-		contenidos = append(contenidos, peli)
-	} else {
-		fmt.Println("Error al cargar contenido de ejemplo:", err)
-	}
-	if serie, err := catalogo.NuevaSerie("Código Abierto", "Documental", 2026, 2, 16); err == nil {
-		contenidos = append(contenidos, serie)
-	} else {
-		fmt.Println("Error al cargar contenido de ejemplo:", err)
-	}
-	if serie, err := catalogo.NuevaSerie("Selva Adentro", "Aventura", 2025, 1, 8); err == nil {
-		contenidos = append(contenidos, serie)
-	} else {
-		fmt.Println("Error al cargar contenido de ejemplo:", err)
-	}
-
-	for _, c := range contenidos {
-		if err := p.catalogo.Agregar(c); err != nil {
+	for _, crear := range ejemplos {
+		c, err := crear()
+		if err == nil {
+			err = p.catalogo.Agregar(c)
+		}
+		if err != nil {
 			fmt.Println("Error al cargar contenido de ejemplo:", err)
 		}
 	}
 }
 
 func main() {
-	p := NuevaPlataforma()
-	p.cargarDatosDeEjemplo()
+	almacen, err := persistencia.NuevoArchivoJSON(archivoDatos)
+	if err != nil {
+		fmt.Println("No se pudo preparar el almacenamiento:", err)
+		os.Exit(1)
+	}
+	p := NuevaPlataforma(os.Stdin, almacen)
+	p.Iniciar()
 	p.Ejecutar()
 }

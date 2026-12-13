@@ -36,10 +36,10 @@ func (s Serie) Episodios() int { return s.episodios }
 // que episodios.
 func (s *Serie) SetTemporadas(temporadas, episodios int) error {
 	if temporadas < 1 {
-		return fmt.Errorf("%w: la serie debe tener al menos 1 temporada", ErrDatoInvalido)
+		return invalido("temporadas", "la serie debe tener al menos 1")
 	}
 	if episodios < temporadas {
-		return fmt.Errorf("%w: cada temporada necesita al menos 1 episodio", ErrDatoInvalido)
+		return invalido("episodios", "cada temporada necesita al menos 1 episodio")
 	}
 	s.temporadas = temporadas
 	s.episodios = episodios
