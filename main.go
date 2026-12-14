@@ -1,19 +1,28 @@
 // Sistema de Gestión de Streaming — Programación Orientada a Objetos (UIDE)
-// Etapa 3: interfaces, manejo de errores, persistencia y pruebas.
+// Proyecto integrador de las 4 unidades.
 //
 // main.go arma la plataforma, carga los datos guardados (o los de
-// ejemplo la primera vez) y arranca el menú. La lógica está en los
-// paquetes usuarios, catalogo, reproduccion y persistencia; la
-// interacción con la consola está en menu.go.
+// ejemplo la primera vez) y arranca en uno de dos modos:
+//
+//	go run .        → menú de consola (menu.go)
+//	go run . -api   → servicios web JSON en http://localhost:8080 (paquete api)
+//
+// Los dos modos usan los mismos paquetes (usuarios, catalogo,
+// reproduccion, persistencia) y el mismo archivo de datos.
 package main
 
 import (
 	"bufio"
+	"context"
 	"errors"
+	"flag"
 	"fmt"
 	"io"
+	"log"
 	"os"
+	"os/signal"
 
+	"github.com/pinky96/sistema-streaming/api"
 	"github.com/pinky96/sistema-streaming/catalogo"
 	"github.com/pinky96/sistema-streaming/persistencia"
 	"github.com/pinky96/sistema-streaming/reproduccion"
@@ -175,7 +184,37 @@ func (p *Plataforma) cargarDatosDeEjemplo() {
 	}
 }
 
+// servirAPI arranca los servicios web con el estado ya cargado y los
+// mantiene funcionando hasta que se presione Ctrl+C.
+func (p *Plataforma) servirAPI(direccion string) error {
+	srv, err := api.NuevoServidor(persistencia.Estado{
+		Registro:      p.registro,
+		Catalogo:      p.catalogo,
+		Reproductores: p.reproductores,
+	}, p.almacen, p.puedeGuardar, log.New(os.Stdout, "[api] ", log.Ltime))
+	if err != nil {
+		return err
+	}
+
+	// signal.NotifyContext crea un contexto que se cancela al recibir
+	// Ctrl+C (os.Interrupt). api.Escuchar lo vigila para apagarse en orden.
+	ctx, detener := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer detener()
+
+	fmt.Printf("Servicios web en http://%s  (Ctrl+C para detener)\n", direccion)
+	if err := api.Escuchar(ctx, direccion, srv.Rutas()); err != nil {
+		return err
+	}
+	fmt.Println("\nServidor detenido. Los datos se guardaron después de cada cambio.")
+	return nil
+}
+
 func main() {
+	// Opciones de la línea de comandos (paquete flag).
+	modoAPI := flag.Bool("api", false, "arranca los servicios web en lugar del menú")
+	direccion := flag.String("dir", "localhost:8080", "dirección y puerto de los servicios web")
+	flag.Parse()
+
 	almacen, err := persistencia.NuevoArchivoJSON(archivoDatos)
 	if err != nil {
 		fmt.Println("No se pudo preparar el almacenamiento:", err)
@@ -183,5 +222,13 @@ func main() {
 	}
 	p := NuevaPlataforma(os.Stdin, almacen)
 	p.Iniciar()
+
+	if *modoAPI {
+		if err := p.servirAPI(*direccion); err != nil {
+			fmt.Println("✖", err)
+			os.Exit(1)
+		}
+		return
+	}
 	p.Ejecutar()
 }

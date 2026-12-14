@@ -1,0 +1,121 @@
+# Peticiones de ejemplo para los 13 servicios web.
+#
+# Cómo usarlo: instala en VS Code la extensión "REST Client" (de Huachao
+# Mao), arranca el servidor con `go run . -api` y haz clic en "Send Request"
+# encima de cada petición. La respuesta JSON aparece a la derecha.
+#
+# Las peticiones están en el orden del video de demostración.
+
+@base = http://localhost:8080
+@ana = ana@correo.com
+
+### 0. Índice: qué servicios ofrece la API
+GET {{base}}/
+
+### 1. Listar usuarios
+GET {{base}}/api/usuarios
+
+### 2. Registrar usuario
+POST {{base}}/api/usuarios
+Content-Type: application/json
+
+{"nombre": "Carla Ruiz", "correo": "carla@correo.com"}
+
+### 2b. Registrar el mismo correo otra vez → 409 Conflict
+POST {{base}}/api/usuarios
+Content-Type: application/json
+
+{"nombre": "Carla Ruiz", "correo": "CARLA@correo.com"}
+
+### 3. Cambiar nombre
+PATCH {{base}}/api/usuarios/carla@correo.com
+Content-Type: application/json
+
+{"nombre": "Carla R."}
+
+### 4. Ver catálogo completo
+GET {{base}}/api/contenidos
+
+### 4b. Filtrar por género
+GET {{base}}/api/contenidos?genero=Documental
+
+### 5. Buscar por título (espacios y tildes codificados)
+GET {{base}}/api/contenidos/R%C3%ADo%20Arriba
+
+### 6. Agregar un documental con año inválido → 400 con "campo"
+POST {{base}}/api/contenidos
+Content-Type: application/json
+
+{"tipo": "documental", "titulo": "Mar de Fondo", "genero": "Documental",
+ "anio": 1500, "duracion_min": 60, "tema": "Océano"}
+
+### 6b. Agregar un documental válido → 201
+POST {{base}}/api/contenidos
+Content-Type: application/json
+
+{"tipo": "documental", "titulo": "Mar de Fondo", "genero": "Documental",
+ "anio": 2024, "duracion_min": 60, "tema": "Océano"}
+
+### 6c. Agregar una serie
+POST {{base}}/api/contenidos
+Content-Type: application/json
+
+{"tipo": "serie", "titulo": "Raíces", "genero": "Drama",
+ "anio": 2025, "temporadas": 1, "episodios": 6}
+
+### 11a. Calificar algo que no ha visto → 422
+POST {{base}}/api/usuarios/{{ana}}/calificaciones
+Content-Type: application/json
+
+{"titulo": "Mar de Fondo", "estrellas": 5}
+
+### 7. Reproducir
+POST {{base}}/api/usuarios/{{ana}}/reproducciones
+Content-Type: application/json
+
+{"titulo": "mar de fondo"}
+
+### 11. Calificar
+POST {{base}}/api/usuarios/{{ana}}/calificaciones
+Content-Type: application/json
+
+{"titulo": "Mar de Fondo", "estrellas": 5}
+
+### 7b. Carla reproduce y califica (para que el ranking tenga dos votos)
+POST {{base}}/api/usuarios/carla@correo.com/reproducciones
+Content-Type: application/json
+
+{"titulo": "Mar de Fondo"}
+
+### 11b.
+POST {{base}}/api/usuarios/carla@correo.com/calificaciones
+Content-Type: application/json
+
+{"titulo": "Mar de Fondo", "estrellas": 4}
+
+### 9. Agregar a favoritos
+POST {{base}}/api/usuarios/{{ana}}/favoritos
+Content-Type: application/json
+
+{"titulo": "Raíces"}
+
+### 9b. Campo mal escrito → 400 (el JSON es estricto)
+POST {{base}}/api/usuarios/{{ana}}/favoritos
+Content-Type: application/json
+
+{"titlo": "Raíces"}
+
+### 8. Ver historial
+GET {{base}}/api/usuarios/{{ana}}/historial
+
+### 10. Ver favoritos
+GET {{base}}/api/usuarios/{{ana}}/favoritos
+
+### 12. Ver calificaciones del usuario
+GET {{base}}/api/usuarios/{{ana}}/calificaciones
+
+### 13. Ranking de mejor calificados
+GET {{base}}/api/ranking
+
+### Método no permitido → 405
+DELETE {{base}}/api/ranking

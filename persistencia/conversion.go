@@ -28,7 +28,7 @@ func Exportar(e Estado) (Instantanea, error) {
 	}
 
 	for _, c := range e.Catalogo.Todos() {
-		dto, err := contenidoADTO(c)
+		dto, err := ContenidoADTO(c)
 		if err != nil {
 			return Instantanea{}, err
 		}
@@ -61,13 +61,14 @@ func Exportar(e Estado) (Instantanea, error) {
 	return inst, nil
 }
 
-// contenidoADTO convierte un Contenido en su DTO.
+// ContenidoADTO convierte un Contenido en su DTO. Es exportada porque
+// también la usan los servicios web (paquete api) para responder en JSON.
 //
 // Aquí sí se pregunta por el tipo concreto, con un "type switch", porque
 // es el único punto del sistema donde hace falta: para guardar hay que
 // saber qué campos propios tiene cada tipo (duración, temporadas, tema).
 // En el resto del programa se trabaja solo con la interfaz.
-func contenidoADTO(c catalogo.Contenido) (ContenidoDTO, error) {
+func ContenidoADTO(c catalogo.Contenido) (ContenidoDTO, error) {
 	dto := ContenidoDTO{Titulo: c.Titulo(), Genero: c.Genero(), Anio: c.Anio()}
 	switch v := c.(type) {
 	case *catalogo.Pelicula:
@@ -111,7 +112,7 @@ func Importar(inst Instantanea) (Estado, error) {
 	}
 
 	for i, dto := range inst.Contenidos {
-		c, err := dtoAContenido(dto)
+		c, err := DTOAContenido(dto)
 		if err != nil {
 			return Estado{}, fmt.Errorf("contenido %d del archivo (%q): %w", i+1, dto.Titulo, err)
 		}
@@ -130,8 +131,9 @@ func Importar(inst Instantanea) (Estado, error) {
 	return e, nil
 }
 
-// dtoAContenido llama al constructor que corresponde según el Tipo.
-func dtoAContenido(dto ContenidoDTO) (catalogo.Contenido, error) {
+// DTOAContenido llama al constructor que corresponde según el Tipo. La
+// usan la carga del archivo y el servicio web que agrega contenidos.
+func DTOAContenido(dto ContenidoDTO) (catalogo.Contenido, error) {
 	switch dto.Tipo {
 	case TipoPelicula:
 		return catalogo.ComoContenido(catalogo.NuevaPelicula(dto.Titulo, dto.Genero, dto.Anio, dto.DuracionMin))

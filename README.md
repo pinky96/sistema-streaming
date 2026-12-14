@@ -1,120 +1,214 @@
 # Sistema de Gestión de Streaming
 
-Proyecto de Programación Orientada a Objetos (UIDE), desarrollado en Go.
+**Proyecto integrador · Programación Orientada a Objetos · UIDE**
+Desarrollado en Go, de la semana 1 a la semana 8, integrando las 4 unidades de la asignatura.
 
-| Etapa | Trabajo | Enfoque |
-|-------|---------|---------|
-| 1 | Aprendizaje Autónomo 1: planeación | Funciones sueltas en paquetes, datos en `map[string]string` |
-| 2 | Desarrollo del sistema de gestión | Structs con métodos y constructores, encapsulación, manejo de errores e interfaz `Contenido` |
-| 3 | Continuación del plan y desarrollo del sistema (Unidad 3) | **Interfaces compuestas, error propio, persistencia con la interfaz `Almacen`, calificaciones y ranking, pruebas automáticas** |
+| | |
+|---|---|
+| **Integrantes** | Domenica Rosado Fernández Salvador · *(agregar al resto del grupo, hasta 4)* |
+| **Repositorio** | https://github.com/pinky96/sistema-streaming |
+| **Fecha** | Diciembre de 2026 (entrega final, semana 8) |
+| **Lenguaje** | Go 1.22 o superior, solo biblioteca estándar |
 
-## Cómo compilar, probar y ejecutar
+## Objetivo del programa
+
+Gestionar una plataforma de streaming: registrar a las personas usuarias, administrar
+un catálogo de películas, series y documentales, y llevar la actividad de cada persona
+(reproducciones, historial, favoritos y calificaciones), con un ranking de lo mejor
+calificado. Todo se puede usar desde un **menú de consola** o desde **13 servicios web
+que responden en JSON**, y los datos se guardan entre ejecuciones.
+
+El sistema no transmite video de verdad: simula la reproducción con un mensaje. El
+objetivo es la **gestión** de la plataforma y la aplicación de la programación orientada
+a objetos.
+
+## Cómo ejecutarlo
 
 ```bash
-go build ./...    # compila todos los paquetes
-go vet ./...      # revisión estática
-go test ./...     # corre las pruebas automáticas (go test -v ./... para ver cada una)
-go run .          # abre el menú interactivo
+go run .            # menú de consola
+go run . -api       # servicios web en http://localhost:8080 (Ctrl+C para detener)
+go run . -api -dir localhost:9090   # en otro puerto
+
+go test ./...       # pruebas automáticas de todos los paquetes
+go test -race ./... # las mismas, vigilando accesos simultáneos (necesita gcc)
+go vet ./...        # revisión estática
 ```
 
-La primera vez se cargan datos de ejemplo. Al salir (opción 0, o cuando termina la
-entrada) todo se guarda en `streaming.json`, y la próxima ejecución continúa desde
-ahí. Para volver a empezar, borra ese archivo.
+La primera vez se cargan datos de ejemplo. Los cambios se guardan en `streaming.json`
+(al salir del menú, o después de cada cambio en modo `-api`). Para empezar de cero,
+borra ese archivo.
 
-Solo se usa la biblioteca estándar de Go. Requiere Go 1.21 o superior.
+## Principales funcionalidades
 
-## Estructura
+| Área | Funcionalidad | Menú | Servicio web |
+|---|---|---|---|
+| Usuarios | Registrarse | 1 | `POST /api/usuarios` |
+| | Iniciar sesión | 2 | *(el correo va en la ruta)* |
+| | Listar usuarios | 3 | `GET /api/usuarios` |
+| | Cambiar nombre | 15 | `PATCH /api/usuarios/{correo}` |
+| Catálogo | Ver catálogo | 4 | `GET /api/contenidos` |
+| | Buscar por título | 5 | `GET /api/contenidos/{titulo}` |
+| | Filtrar por género | 6 | `GET /api/contenidos?genero=` |
+| | Agregar película, serie o documental | 7, 8, 9 | `POST /api/contenidos` |
+| Mi cuenta | Reproducir | 10 | `POST /api/usuarios/{correo}/reproducciones` |
+| | Agregar a favoritos | 11 | `POST /api/usuarios/{correo}/favoritos` |
+| | Ver historial | 12 | `GET /api/usuarios/{correo}/historial` |
+| | Ver favoritos | 13 | `GET /api/usuarios/{correo}/favoritos` |
+| | Calificar (1 a 5, solo lo ya visto) | 14 | `POST /api/usuarios/{correo}/calificaciones` |
+| | Ver mis calificaciones | 13 | `GET /api/usuarios/{correo}/calificaciones` |
+| Plataforma | Mejor calificados | 16 | `GET /api/ranking` |
+| | Guardar datos | 17 / al salir | automático después de cada cambio |
+
+## Alcance del proyecto
+
+**Incluye:** gestión de usuarios, catálogo con tres tipos de contenido, actividad por
+usuario, calificaciones y ranking, persistencia en archivo JSON, menú de consola, 13
+servicios web REST con JSON, manejo de errores con mensajes y códigos HTTP claros, y
+pruebas automáticas.
+
+**No incluye** (posibles mejoras futuras): transmisión real de video, contraseñas y
+autenticación con tokens, base de datos, interfaz gráfica web o móvil y despliegue en un
+servidor público. La API escucha solo en `localhost` por defecto, justamente porque no
+tiene autenticación.
+
+## Cronograma (semanas 1 a 8)
+
+| | S1 | S2 | S3 | S4 | S5 | S6 | S7 | S8 |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| **Unidad** | 1 | 1 | 2 | 2 | 3 | 3 | 4 | 4 |
+| **Tema** | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+| **Actividad** | AA1 | AA1 | AA2 | AA2 | AA2 | AA2 | Proyecto final | Proyecto final · **entrega** |
+
+| Semana | Unidad · Tema | Actividad | Alcance entregado en el proyecto |
+|---|---|---|---|
+| **S1** | U1 · Tema 1 | Actividad autónoma 1 | Selección del sistema (streaming), objetivo y módulos: usuarios, catálogo y reproducción. Ambiente de desarrollo (Go + VS Code + GitHub). |
+| **S2** | U1 · Tema 2 | Actividad autónoma 1 · **entrega** | Estructura de gestión en tres paquetes, funciones en programación funcional, datos en `map` y `slice`, paquetes documentados (solo biblioteca estándar). |
+| **S3** | U2 · Tema 3 | Actividad autónoma 2 | Identificación de las clases y paso de funciones a **structs con métodos y constructores**: `Usuario`, `Registro`, `Catalogo`, `Reproductor`. |
+| **S4** | U2 · Tema 4 | Actividad autónoma 2 · avance | `Pelicula` y `Serie` con composición (`datosBase`), receptores de valor y de puntero, slice o map según el uso. Avance significativo del software. |
+| **S5** | U3 · Tema 5 | Actividad autónoma 2 | **Encapsulación**: campos privados, getters y setters que validan, copias defensivas. Interfaz `Contenido` y polimorfismo. |
+| **S6** | U3 · Tema 6 | Actividad autónoma 2 · **entrega** | **Manejo de errores** e **interfaces**: errores propios, `ErrorValidacion`, `errors.Is/As`, interfaces compuestas, `Documental`, persistencia con la interfaz `Almacen`, calificaciones, ranking y pruebas. |
+| **S7** | U4 · Tema 7 | Proyecto final | **Servicios web**: paquete `api` con `net/http`, 13 servicios REST, serialización **JSON**, concurrencia con `sync.Mutex`, apagado ordenado. |
+| **S8** | U4 · Tema 8 | Proyecto final · **entrega final** | Pruebas de los servicios, README final, presentación con la visualización del futuro y video demostrativo. |
+
+## Integración de las 4 unidades
+
+| Unidad | Qué se aplicó | Dónde está |
+|---|---|---|
+| **1** · Programación funcional y paquetes | Organización en paquetes con responsabilidad única, funciones puras de apoyo (`clave`, `limpiar`, `dibujarEstrellas`), `map` y `slice`, funciones como valores (`[]func() (Contenido, error)`). | `usuarios/`, `catalogo/`, `reproduccion/` |
+| **2** · Clases y objetos | Structs con métodos y constructores `NuevoX`, composición por embebido (`datosBase`), receptores de valor y de puntero. | Todos los paquetes |
+| **3** · Encapsulación, errores e interfaces | Campos privados y setters que validan, errores propios y envueltos (`%w`), `ErrorValidacion`, `errors.Is/As/Join`, `recover`, interfaces `Contenido` y `Almacen`, polimorfismo. | `catalogo/`, `persistencia/`, `menu.go` |
+| **4** · Servicios web | 13 servicios REST con `net/http`, serialización y deserialización JSON, códigos HTTP según el error, middleware, concurrencia segura, apagado ordenado. | `api/`, `main.go` |
+
+## Servicios web (Unidad 4)
+
+Arranca con `go run . -api` y abre http://localhost:8080 para ver el índice de servicios.
+En `docs/servicios.http` están todas las peticiones listas para la extensión **REST
+Client** de VS Code.
+
+| # | Método | Ruta | Cuerpo JSON | Respuesta correcta |
+|---|---|---|---|---|
+| 1 | GET | `/api/usuarios` | — | 200 + lista |
+| 2 | POST | `/api/usuarios` | `{"nombre","correo"}` | 201 + usuario |
+| 3 | PATCH | `/api/usuarios/{correo}` | `{"nombre"}` | 200 + usuario |
+| 4 | GET | `/api/contenidos[?genero=]` | — | 200 + lista |
+| 5 | GET | `/api/contenidos/{titulo}` | — | 200 + contenido |
+| 6 | POST | `/api/contenidos` | `{"tipo","titulo","genero","anio",...}` | 201 + contenido |
+| 7 | POST | `/api/usuarios/{correo}/reproducciones` | `{"titulo"}` | 201 + mensaje |
+| 8 | GET | `/api/usuarios/{correo}/historial` | — | 200 + lista |
+| 9 | POST | `/api/usuarios/{correo}/favoritos` | `{"titulo"}` | 201 + contenido |
+| 10 | GET | `/api/usuarios/{correo}/favoritos` | — | 200 + lista |
+| 11 | POST | `/api/usuarios/{correo}/calificaciones` | `{"titulo","estrellas"}` | 201 + calificación |
+| 12 | GET | `/api/usuarios/{correo}/calificaciones` | — | 200 + lista |
+| 13 | GET | `/api/ranking` | — | 200 + ranking |
+
+En `POST /api/contenidos`, el campo `tipo` decide qué se crea: `pelicula` usa
+`duracion_min`; `serie`, `temporadas` y `episodios`; `documental`, `duracion_min` y `tema`.
+
+**Ejemplo con curl:**
+
+```bash
+curl -X POST http://localhost:8080/api/usuarios/ana@correo.com/reproducciones \
+     -d '{"titulo": "Voces del Yasuní"}'
+```
+```json
+{
+  "mensaje": "▶ Reproduciendo el documental \"Voces del Yasuní\" sobre Amazonía (72 min)",
+  "tipo": "Documental",
+  "titulo": "Voces del Yasuní"
+}
+```
+
+**Errores:** siempre responden `{"error": "..."}` y, si falló una validación, también
+`"campo"`. El código HTTP depende del tipo de error:
+
+| Código | Cuándo | Ejemplo |
+|---|---|---|
+| 400 | Datos inválidos o JSON mal formado | año 1500, `"titlo"` mal escrito, cuerpo vacío |
+| 404 | No existe | título o correo desconocido |
+| 405 | Método no permitido | `DELETE /api/ranking` |
+| 409 | Ya existe | correo registrado, favorito repetido |
+| 422 | Regla de negocio | calificar algo que no se ha visto |
+| 503 | Guardado desactivado | el archivo de datos estaba dañado al iniciar |
+
+### Serialización JSON
+
+Serializar es convertir un struct de Go en texto JSON (`json.NewEncoder`), y
+deserializar es lo inverso (`json.NewDecoder`). Las etiquetas como `` `json:"titulo"` ``
+indican el nombre de cada campo. Como los structs del sistema tienen campos privados
+(encapsulación) y `encoding/json` solo ve campos públicos, se usan structs **DTO**
+separados (`ContenidoDTO`, `UsuarioJSON`…). Los mismos DTOs sirven para el archivo
+`streaming.json` y para la API.
+
+La lectura es estricta a propósito: rechaza campos desconocidos (`DisallowUnknownFields`),
+cuerpos de más de 1 MB y texto sobrante después del JSON.
+
+### Concurrencia
+
+`net/http` atiende cada petición en su propia goroutine, así que puede haber varias al
+mismo tiempo. Los `map` de Go no admiten escrituras simultáneas, por eso todo acceso a
+los datos pasa por un `sync.Mutex`. La prueba `TestPeticionesSimultaneas` lanza 50
+reproducciones a la vez y comprueba que el historial tenga exactamente 50.
+
+## Estructura del código
 
 ```
 sistema-streaming/
-├── main.go                  → struct Plataforma: arranque, carga y guardado
-├── menu.go                  → menú de consola; único lugar donde se muestran los errores
-├── main_test.go             → pruebas del menú (entrada simulada)
-├── usuarios/
-│   ├── usuario.go           → struct Usuario + errores del paquete
-│   ├── registro.go          → struct Registro (alta, inicio de sesión, listado)
-│   └── usuarios_test.go
-├── catalogo/
-│   ├── contenido.go         → interfaces Describible, Reproducible y Contenido + datosBase
-│   ├── pelicula.go          → struct Pelicula     (implementa Contenido)
-│   ├── serie.go             → struct Serie        (implementa Contenido)
-│   ├── documental.go        → struct Documental   (implementa Contenido)  ← Etapa 3
-│   ├── catalogo.go          → struct Catalogo (agregar, buscar, filtrar, listar)
-│   ├── errores.go           → errores del paquete + tipo ErrorValidacion  ← Etapa 3
-│   └── catalogo_test.go
-├── reproduccion/
-│   ├── reproductor.go       → struct Reproductor (reproducir, historial, favoritos, calificar)
-│   ├── ranking.go           → Ranking de mejor calificados                ← Etapa 3
-│   └── reproductor_test.go
-├── persistencia/                                                          ← Etapa 3
-│   ├── almacen.go           → interfaz Almacen, errores y DTOs del archivo
-│   ├── archivo_json.go      → ArchivoJSON (implementa Almacen, guarda en disco)
-│   ├── memoria.go           → Memoria     (implementa Almacen, para pruebas)
-│   ├── conversion.go        → Exportar / Importar entre objetos y archivo
-│   └── persistencia_test.go
+├── main.go                 → Plataforma: carga, guardado, modo menú o modo -api
+├── menu.go                 → menú de consola; único lugar donde se muestran los errores
+├── api/                    → Unidad 4
+│   ├── servidor.go         → Servidor, tabla de servicios, rutas, arranque y apagado
+│   ├── servicios.go        → un manejador por servicio web
+│   ├── json.go             → structs JSON, errores → códigos HTTP, lectura estricta, middleware
+│   └── api_test.go
+├── usuarios/               → Usuario y Registro
+├── catalogo/               → interfaces Describible/Reproducible/Contenido, Pelicula, Serie,
+│                             Documental, Catalogo, ErrorValidacion
+├── reproduccion/           → Reproductor (historial, favoritos, calificaciones) y Ranking
+├── persistencia/           → interfaz Almacen, ArchivoJSON, Memoria, DTOs, Exportar/Importar
 └── docs/
-    ├── guion_video_etapa2.md
-    └── guion_videos_etapa3.md  → guiones del video explicativo y del de demostración
+    ├── servicios.http      → peticiones de ejemplo para REST Client
+    ├── guion_video_final.md
+    └── guiones de las etapas anteriores
 ```
 
-## Etapa 3: qué se agregó y dónde está
-
-| Pedido de la tarea | Dónde se ve en el código |
-|---|---|
-| Identificar las clases y acoplarlas a las funcionalidades | Sección [Clases del sistema](#clases-del-sistema) de este README |
-| Encapsulación | Todos los campos siguen privados; `Documental` y `Memoria` también. `Calificaciones()` y `Historial()` devuelven copias. Los DTOs de `persistencia` permiten guardar sin abrir los campos de los structs |
-| Manejo de errores | `catalogo/errores.go` (tipo `ErrorValidacion`), `menu.go` (`errors.As`, `recover`, fin de entrada), `persistencia/archivo_json.go` (archivo inexistente, dañado, `errors.Join`) |
-| Interfaces | `Describible` + `Reproducible` → `Contenido`; `Almacen` con dos implementaciones; `error`, `io.Reader` y `fmt.Stringer` de la biblioteca estándar |
-| Estructuras de datos | `Ranking` (map para acumular + slice para ordenar), calificaciones en map, ver [Slice o map](#2-slice-o-map) |
-| Comentarios en lo complejo | `Ranking`, `ErrorValidacion`, `ComoContenido`, `ArchivoJSON.Guardar`, `ejecutarOpcion`, `contenidoADTO` |
-
-Funcionalidades nuevas en el menú: **9** agregar documental, **14** calificar
-(1 a 5 estrellas, solo lo que ya viste), **16** mejor calificados y **17** guardar.
-Además, los datos se guardan al salir y se recuperan al volver a abrir.
-
-## Corrección de la retroalimentación de la Etapa 2
-
-> *"Revisa solo los errores de lectura que descartas en `menu.go`."*
-
-**El problema:** `leer` devolvía `(texto, ok)`, y casi todas las opciones hacían
-`nombre, _ := p.leer(...)`. Si la entrada se terminaba a mitad de una opción
-(Ctrl+D), el `ok` en `false` se ignoraba y la opción seguía con un texto vacío.
-`leerEntero` hacía lo mismo y reportaba "se esperaba un número" cuando el problema
-real era que ya no había entrada.
-
-**La solución:**
-
-1. `leer` ahora devuelve `(string, error)`. Si no hay más entrada devuelve
-   `errEntradaTerminada`; si el lector falló, envuelve ese error también
-   (`p.entrada.Err()`), que antes nunca se consultaba.
-2. Cada opción revisa el error de **cada** lectura y lo devuelve con `return`.
-3. `Ejecutar` reconoce `errEntradaTerminada` con `errors.Is`, sale del bucle sin
-   mostrarlo como error del usuario y guarda los datos antes de cerrar.
-4. Ya no queda ningún error descartado con `_` en el proyecto (ni en las pruebas).
-   Donde el código sí tenía que limpiar después de un fallo (borrar el archivo
-   temporal), los dos errores se informan juntos con `errors.Join`.
-5. La prueba `TestEntradaTerminadaAMitad` (en `main_test.go`) lo comprueba: con la
-   entrada cortada a mitad del registro, no se crea ningún usuario a medias y los
-   datos se guardan.
+Cada paquete tiene su archivo `_test.go`.
 
 ## Clases del sistema
 
-Go no tiene clases: usa **structs con métodos**. Esta tabla relaciona cada struct
-con las funcionalidades del plan (AA1) que cumple.
+Go no tiene clases: usa **structs con métodos**.
 
-| Struct (paquete) | Responsabilidad | Funcionalidades del plan | Interfaces que cumple |
-|---|---|---|---|
-| `Usuario` (usuarios) | Datos de una persona usuaria | Cambiar nombre | `fmt.Stringer` |
-| `Registro` (usuarios) | Guardar las cuentas | Registrar, iniciar sesión, listar usuarios | — |
-| `Pelicula` (catalogo) | Contenido de una sola pieza | Agregar película, reproducir | `Contenido` |
-| `Serie` (catalogo) | Contenido con temporadas y episodios | Agregar serie, reproducir | `Contenido` |
-| `Documental` (catalogo) | Contenido con tema | Agregar documental, reproducir | `Contenido` |
-| `Catalogo` (catalogo) | Agrupar los contenidos | Buscar, filtrar por género, listar | — |
-| `ErrorValidacion` (catalogo) | Error con el campo que falló | Mensajes claros al validar | `error` |
-| `Reproductor` (reproduccion) | Actividad de un usuario | Reproducir, favoritos, historial, calificar | — |
-| `ArchivoJSON` (persistencia) | Guardar en disco | Guardar y cargar los datos | `Almacen` |
-| `Memoria` (persistencia) | Guardar en memoria (pruebas) | Probar sin crear archivos | `Almacen` |
-| `Plataforma` (main) | Unir los módulos y la sesión | Menú, carga al iniciar, guardado al salir | — |
+| Struct (paquete) | Responsabilidad | Interfaces que cumple |
+|---|---|---|
+| `Usuario` (usuarios) | Datos de una persona usuaria | `fmt.Stringer` |
+| `Registro` (usuarios) | Guardar las cuentas: registrar, iniciar sesión, listar | — |
+| `Pelicula`, `Serie`, `Documental` (catalogo) | Los tres tipos de contenido | `Contenido` |
+| `Catalogo` (catalogo) | Agrupar contenidos: agregar, buscar, filtrar | — |
+| `ErrorValidacion` (catalogo) | Error que indica el campo que falló | `error` |
+| `Reproductor` (reproduccion) | Actividad de un usuario: reproducir, favoritos, historial, calificar | — |
+| `ArchivoJSON`, `Memoria` (persistencia) | Guardar en disco o en memoria | `Almacen` |
+| `Servidor` (api) | Atender los servicios web | — (sus rutas son un `http.Handler`) |
+| `grabadorDeEstado` (api) | Anotar el código HTTP de cada respuesta | `http.ResponseWriter` |
+| `Plataforma` (main) | Unir los módulos, la sesión y el modo de arranque | — |
 
 ```mermaid
 classDiagram
@@ -134,156 +228,68 @@ classDiagram
     Contenido <|.. Documental
     Almacen <|.. ArchivoJSON
     Almacen <|.. Memoria
-    Catalogo o-- Contenido : guarda
-    Registro o-- Usuario : guarda
-    Reproductor --> Usuario : pertenece a
+    Catalogo o-- Contenido
+    Registro o-- Usuario
+    Reproductor --> Usuario
     Reproductor o-- Contenido : historial, favoritos, calificaciones
     Plataforma --> Registro
     Plataforma --> Catalogo
-    Plataforma --> Reproductor
-    Plataforma --> Almacen : usa la interfaz
+    Plataforma --> Almacen
+    Servidor --> Registro
+    Servidor --> Catalogo
+    Servidor --> Reproductor
+    Servidor --> Almacen
 ```
 
 ## Decisiones de diseño
 
-### 1. Entidades elegidas
+**Slice o map.** Elegí **map** cuando busco por una clave o no quiero repetidos, y
+**slice** cuando importa el orden:
 
-Son los sustantivos del problema: una **persona usuaria** (`Usuario`) que
-pertenece a un **registro** de cuentas (`Registro`), **contenidos** de tres tipos
-(`Pelicula`, `Serie`, `Documental`) agrupados en un **catálogo** (`Catalogo`), y
-la **actividad** de cada usuario (`Reproductor`). En la Etapa 3 se agrega el
-**almacén** donde se guarda todo (`Almacen`).
-
-Separé `Usuario` de `Reproductor` para que el paquete `usuarios` no dependa del
-catálogo: un usuario existe aunque nunca haya reproducido nada.
-
-### 2. Slice o map
-
-Regla que seguí: **map** cuando busco por una clave (correo o título) o no quiero
-repetidos; **slice** cuando importa el orden.
-
-| Archivo | Struct → campo | Tipo | Por qué ese tipo |
-|---|---|---|---|
-| `usuarios/registro.go` | `Registro` → `usuarios` | map (clave: correo) | Al iniciar sesión se busca por correo y se detectan correos repetidos. |
-| `catalogo/catalogo.go` | `Catalogo` → `contenidos` | map (clave: título) | Lo que más se hace es buscar por título y evitar repetidos. |
-| `catalogo/catalogo.go` | `Catalogo` → `orden` | slice | Un map no recuerda el orden; este slice permite listar siempre igual. |
-| `reproduccion/reproductor.go` | `Reproductor` → `historial` | slice | Importa el orden y se puede ver lo mismo dos veces. |
-| `reproduccion/reproductor.go` | `Reproductor` → `favoritos` | map (clave: título) | Un favorito no se repite. |
-| `reproduccion/reproductor.go` | `Reproductor` → `calificaciones` | map (clave: título) | Una calificación por contenido; calificar otra vez reemplaza. |
-| `reproduccion/ranking.go` | `Ranking` → `totales` | map, luego slice | El map suma votos del mismo contenido entre usuarios; el slice permite ordenar el resultado. |
-
-### 3. Receptor de valor o de puntero
-
-- **Getters** (`Titulo()`, `Nombre()`, `Tema()`…) usan **receptor de valor**:
-  solo leen.
-- **Setters y métodos que modifican** (`SetNombre`, `SetTema`, `Agregar`,
-  `Calificar`…) usan **receptor puntero**: con receptor de valor Go trabajaría
-  sobre una copia y el cambio se perdería.
-- Los **constructores devuelven punteros** y los maps guardan punteros, para que
-  un cambio se vea en todas partes donde se usa ese objeto.
-
-### 4. Encapsulación
-
-- Todos los campos están en minúscula (**no exportados**). Desde otro paquete
-  solo se accede por métodos: `Titulo()` / `SetTitulo()`.
-- Los setters **validan** antes de asignar. Si el dato es inválido devuelven un
-  error y el campo conserva su valor anterior (lo comprueban las pruebas
-  `TestSetterConservaValor` y `TestSetNombreConservaValor`).
-- Los constructores `NuevoX` son la única forma de crear objetos válidos.
-- `Usuario` no tiene `SetCorreo`: el correo es la clave del map del `Registro`.
-- `Historial()`, `Favoritos()` y `Calificaciones()` devuelven **copias**.
-- **Persistencia sin romper la encapsulación:** `encoding/json` solo puede leer
-  campos públicos. En lugar de hacer públicos los campos de `Pelicula` o
-  `Usuario`, se usan structs **DTO** separados (`ContenidoDTO`, `UsuarioDTO`…) que
-  solo sirven para el archivo. Al cargar, los objetos se reconstruyen con los
-  constructores, así que un archivo editado a mano con un año imposible se rechaza
-  igual que si se escribiera en el menú.
-
-### 5. Interfaces
-
-| Interfaz | Métodos | La cumplen | Dónde se aprovecha |
-|---|---|---|---|
-| `catalogo.Describible` | `Titulo`, `Genero`, `Anio`, `Tipo`, `Ficha` | los tres contenidos | `catalogo.Listar` solo pide esta |
-| `catalogo.Reproducible` | `Reproducir` | los tres contenidos | — |
-| `catalogo.Contenido` | `Describible` + `Reproducible` | `Pelicula`, `Serie`, `Documental` | `Catalogo`, `Reproductor`, `Ranking` |
-| `persistencia.Almacen` | `Guardar`, `Cargar` | `ArchivoJSON`, `Memoria` | `Plataforma` guarda sin saber dónde |
-| `error` (Go) | `Error` | `*ErrorValidacion` | el menú lee el campo con `errors.As` |
-| `io.Reader` (Go) | `Read` | `os.Stdin`, `strings.Reader` | las pruebas simulan el teclado |
-| `fmt.Stringer` (Go) | `String` | `Usuario` | `fmt.Println(u)` |
-
-Conceptos de interfaces que aparecen en el código:
-
-- **Composición de interfaces:** `Contenido` se arma juntando `Describible` y
-  `Reproducible`. Cada función pide solo lo que usa.
-- **Implementación implícita:** en Go no se escribe "implements"; basta con tener
-  los métodos. Para que el compilador lo verifique igual se usa
-  `var _ Contenido = (*Pelicula)(nil)`: si falta un método, no compila.
-- **Polimorfismo:** `Reproductor.Reproducir(c)` llama a `c.Reproducir()` y cada
-  tipo responde con su mensaje, sin ningún `if` por tipo. `Documental` se agregó
-  sin cambiar ni una línea de `Catalogo` ni de `Reproductor`.
-- **Type switch:** `persistencia.contenidoADTO` sí pregunta el tipo concreto,
-  porque para guardar necesita los campos propios de cada uno. Es el único lugar
-  del sistema donde hace falta.
-- **Aserción de tipo con `ok`:** `Plataforma.dondeSeGuarda` pregunta si el almacén
-  tiene un método `Ruta()` (el `ArchivoJSON` sí, la `Memoria` no) sin arriesgar un
-  *panic*.
-- **Inyección de dependencias:** `NuevaPlataforma(entrada io.Reader, almacen
-  persistencia.Almacen)` recibe interfaces. El programa real le pasa el teclado y
-  un archivo; las pruebas, un texto y una memoria.
-- **Trampa del nil:** un `*Pelicula` nil guardado en una variable `Contenido` no es
-  igual a `nil`. `catalogo.ComoContenido` evita ese problema al convertir el
-  resultado de los constructores.
-
-### 6. Manejo de errores
-
-| Técnica | Ejemplo en el código |
-|---|---|
-| Errores propios como variables | `ErrNoEncontrado`, `ErrNoVisto`, `ErrSinDatos`, `errEntradaTerminada`… |
-| Tipo de error propio (struct que cumple `error`) | `catalogo.ErrorValidacion{Campo, Motivo}` con `Unwrap()` |
-| Envolver con contexto | `fmt.Errorf("contenido %d del archivo (%q): %w", ...)` |
-| Envolver dos errores | `fmt.Errorf("%w (%s): %w", ErrArchivoInvalido, archivo, errJSON)` |
-| Reconocer el error | `errors.Is(err, catalogo.ErrNoEncontrado)` |
-| Recuperar el struct del error | `errors.As(err, &ev)` → `ev.Campo` |
-| Juntar errores | `errors.Join(errRenombrar, errBorrar)` |
-| Distinguir situaciones | `Cargar`: archivo inexistente (normal) / dañado (avisar) / otro fallo |
-| No perder datos ante un error | archivo dañado → no se sobrescribe; escritura en temporal + renombrar |
-| Red de seguridad | `defer` + `recover` en `ejecutarOpcion` convierte un *panic* en error |
-
-El menú (`menu.go`) sigue siendo el único lugar que muestra errores, con una pista
-distinta según el tipo, y el programa nunca se cierra por un dato mal ingresado.
-
-### 7. Pruebas automáticas
-
-`go test ./...` ejecuta pruebas en todos los paquetes. Usan **tablas de casos**
-(una lista de entradas con el resultado esperado) y comprueban sobre todo los
-errores: que cada dato inválido se rechace con el error correcto, que un setter
-fallido no cambie el valor, que el ranking ordene bien, que los datos sobrevivan a
-guardar y cargar (con `ArchivoJSON` y con `Memoria`, usando la misma función
-porque recibe la interfaz), que un archivo dañado se detecte y que el menú
-sobreviva a una entrada cortada y a un *panic*.
-
-### 8. Comentarios
-
-Toda función, tipo y error exportado tiene un comentario de documentación que
-empieza con su nombre (convención de Go, visible con `go doc`). En las partes
-complejas el comentario explica **por qué** se hizo así.
-
-## De funciones (Etapa 1) a structs (Etapa 2 y 3)
-
-| Funcionalidad | Etapa 1: función suelta | Etapa 2 y 3: struct y método |
+| Struct → campo | Tipo | Por qué |
 |---|---|---|
-| Registrar usuario | `usuarios.RegistrarUsuario(map, ...)` | `Registro.Registrar(nombre, correo)` |
-| Iniciar sesión | `usuarios.IniciarSesion(map, correo)` | `Registro.IniciarSesion(correo)` |
-| Listar usuarios | `usuarios.ListarUsuarios(map)` | `Registro.Listar()` |
-| Agregar contenido | `catalogo.AgregarContenido(slice, ...)` | `NuevaPelicula` / `NuevaSerie` / `NuevoDocumental` + `Catalogo.Agregar(c)` |
-| Buscar contenido | `catalogo.BuscarContenido(slice, titulo)` | `Catalogo.Buscar(titulo)` |
-| Filtrar por género | `catalogo.FiltrarPorGenero(slice, genero)` | `Catalogo.FiltrarPorGenero(genero)` |
-| Listar catálogo | `catalogo.ListarCatalogo(slice)` | `Catalogo.Todos()` + `catalogo.Listar(...)` |
-| Reproducir | `reproduccion.ReproducirContenido(slice, titulo)` | `Reproductor.Reproducir(c)` |
-| Agregar a favoritos | `reproduccion.AgregarAFavoritos(slice, titulo)` | `Reproductor.AgregarAFavoritos(c)` |
-| Ver historial | `reproduccion.VerHistorial(slice)` | `Reproductor.Historial()` |
-| Ver favoritos *(Etapa 2)* | — | `Reproductor.Favoritos()` |
-| Cambiar nombre *(Etapa 2)* | — | `Usuario.SetNombre(nombre)` |
-| Calificar *(Etapa 3)* | — | `Reproductor.Calificar(c, estrellas)` |
-| Mejor calificados *(Etapa 3)* | — | `reproduccion.Ranking(reproductores)` |
-| Guardar y cargar *(Etapa 3)* | — | `Almacen.Guardar` / `Almacen.Cargar` + `Exportar` / `Importar` |
+| `Registro.usuarios` | map (correo) | Se busca por correo al iniciar sesión y se detectan repetidos. |
+| `Catalogo.contenidos` + `Catalogo.orden` | map + slice | El map busca por título al instante; el slice recuerda el orden de llegada, que el map no guarda. |
+| `Reproductor.historial` | slice | Importa el orden y se puede ver algo dos veces. |
+| `Reproductor.favoritos` / `calificaciones` | map (título) | Sin repetidos; una calificación por contenido. |
+| `Ranking` | map, luego slice | El map acumula votos del mismo contenido; el slice permite ordenar. |
+| Tabla de servicios (`api`) | slice de structs | Una sola lista registra las rutas y genera el índice: no puede haber una ruta sin documentar. |
+
+**Receptores.** Los getters usan receptor de valor (solo leen); los setters y métodos que
+modifican usan receptor puntero (si no, cambiarían una copia).
+
+**Encapsulación.** Todos los campos son privados. Los setters validan y, si el dato es
+inválido, el valor anterior se conserva. `Usuario` no tiene `SetCorreo` porque el correo
+es la clave del map. `Historial()`, `Favoritos()` y `Calificaciones()` devuelven copias.
+
+**Interfaces.** `Contenido` se compone de `Describible` y `Reproducible`; `Documental` se
+agregó sin cambiar el catálogo, el reproductor ni la API. `Almacen` permite guardar en un
+archivo o en memoria sin que la plataforma lo sepa. Las líneas `var _ Contenido =
+(*Pelicula)(nil)` obligan al compilador a verificar que cada tipo cumpla su interfaz.
+
+**Manejo de errores.** Ningún error se descarta con `_`. Cada paquete declara sus
+errores; se envuelven con `%w` para agregar contexto; el menú los traduce a mensajes con
+pistas y la API a códigos HTTP, a partir de los mismos errores. Un archivo dañado no se
+sobrescribe, y `recover` evita que un fallo inesperado cierre el menú.
+
+**Retroalimentación atendida.** En la Etapa 2 el profesor señaló que `menu.go` descartaba
+los errores de lectura (`nombre, _ := p.leer(...)`). Ahora `leer` devuelve `error`, cada
+opción lo revisa, y si la entrada termina (Ctrl+D) el programa guarda y se cierra en
+orden. Lo comprueba la prueba `TestEntradaTerminadaAMitad`.
+
+## Pruebas
+
+`go test ./...` ejecuta pruebas en los seis paquetes. Usan tablas de casos y comprueban
+sobre todo los errores: validaciones, setters que conservan el valor, el orden del
+ranking, que los datos sobrevivan a guardar y cargar, archivos dañados, entrada cortada,
+`recover`, los 13 servicios con sus códigos HTTP, que las respuestas sean JSON válido y
+50 peticiones simultáneas.
+
+## Historia del proyecto
+
+| Etapa | Semanas | Enfoque |
+|---|---|---|
+| 1 · AA1 | S1–S2 | Funciones sueltas en paquetes, datos en `map[string]string` |
+| 2 · AA2 (avance) | S3–S4 | Structs con métodos y constructores |
+| 3 · AA2 (entrega) | S5–S6 | Encapsulación, errores, interfaces, persistencia y pruebas |
+| 4 · Proyecto final | S7–S8 | Servicios web JSON |
