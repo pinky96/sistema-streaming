@@ -5,10 +5,15 @@ Desarrollado en Go, de la semana 1 a la semana 8, integrando las 4 unidades de l
 
 | | |
 |---|---|
-| **Integrantes** | Domenica Rosado Fernández Salvador · *(agregar al resto del grupo, hasta 4)* |
+| **Autora** | Domenica Rosado Fernández Salvador |
+| **Modalidad** | Individual |
 | **Repositorio** | https://github.com/pinky96/sistema-streaming |
 | **Fecha** | Diciembre de 2026 (entrega final, semana 8) |
 | **Lenguaje** | Go 1.22 o superior, solo biblioteca estándar |
+
+> **Sobre el trabajo individual:** la actividad permitía grupos de hasta 4 personas. Por
+> falta de tiempo no pude coordinar el trabajo con un compañero o compañera, así que
+> desarrollé el proyecto completo de forma individual, de la semana 1 a la 8.
 
 ## Objetivo del programa
 
@@ -186,9 +191,7 @@ sistema-streaming/
 ├── reproduccion/           → Reproductor (historial, favoritos, calificaciones) y Ranking
 ├── persistencia/           → interfaz Almacen, ArchivoJSON, Memoria, DTOs, Exportar/Importar
 └── docs/
-    ├── servicios.http      → peticiones de ejemplo para REST Client
-    ├── guion_video_final.md
-    └── guiones de las etapas anteriores
+    └── servicios.http      → peticiones de ejemplo para REST Client
 ```
 
 Cada paquete tiene su archivo `_test.go`.
